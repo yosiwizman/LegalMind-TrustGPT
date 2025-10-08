@@ -1,0 +1,29 @@
+services:
+  flowise:
+    image: flowiseai/flowise:latest
+    container_name: legalmind_flowise
+    env_file:
+      - ./flowise.env
+    ports:
+      - "3200:3200"
+    volumes:
+      - flowise_data:/root/.flowise
+    restart: unless-stopped
+
+  docassemble:
+    image: jhpyle/docassemble:latest
+    container_name: legalmind_docassemble
+    environment:
+      DA_ADMIN_EMAIL: "admin@legalmind.local"
+      DA_ADMIN_PASSWORD: "ChangeMe123!"
+      LETSENCRYPT_EMAIL: "admin@legalmind.local"
+    ports:
+      - "3201:80"
+      - "3443:443"
+    volumes:
+      - docassemble_data:/usr/share/docassemble/files
+    restart: unless-stopped
+
+volumes:
+  flowise_data:
+  docassemble_data:

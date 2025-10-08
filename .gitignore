@@ -1,0 +1,27 @@
+# Dependencies / artifacts
+node_modules/
+__pycache__/
+*.pyc
+
+# Env & local files
+.env
+flowise.env
+.env.local
+.env.*.local
+
+# Docker volumes (if bind-mounted later)
+data/
+volumes/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python virtual environments
+.venv/
+venv/
+.pytest_cache/

@@ -1,0 +1,237 @@
+{
+  "name": "US Trust Law Assistant",
+  "description": "Uploads + URL analysis + U.S. law citations (CourtListener, eCFR, GovInfo).",
+  "nodes": [
+    {
+      "id": "user_input",
+      "type": "inputText",
+      "data": {
+        "label": "User Question"
+      },
+      "position": {
+        "x": 50,
+        "y": 50
+      }
+    },
+    {
+      "id": "file_loader",
+      "type": "documentLoaders",
+      "data": {
+        "label": "Upload",
+        "loaderType": "file",
+        "acceptedFormats": ["pdf", "docx", "txt", "md", "html"]
+      },
+      "position": {
+        "x": 50,
+        "y": 180
+      }
+    },
+    {
+      "id": "web_loader",
+      "type": "documentLoaders",
+      "data": {
+        "label": "Web Loader",
+        "loaderType": "web",
+        "maxDepth": 1,
+        "timeout": 20000
+      },
+      "position": {
+        "x": 320,
+        "y": 180
+      }
+    },
+    {
+      "id": "splitter",
+      "type": "textSplitter",
+      "data": {
+        "chunkSize": 1200,
+        "chunkOverlap": 150
+      },
+      "position": {
+        "x": 200,
+        "y": 300
+      }
+    },
+    {
+      "id": "embeddings",
+      "type": "embeddings",
+      "data": {
+        "provider": "openai",
+        "model": "text-embedding-3-large"
+      },
+      "position": {
+        "x": 200,
+        "y": 420
+      }
+    },
+    {
+      "id": "vectorstore",
+      "type": "vectorStore",
+      "data": {
+        "provider": "inMemory",
+        "indexName": "trustlaw"
+      },
+      "position": {
+        "x": 200,
+        "y": 540
+      }
+    },
+    {
+      "id": "retriever",
+      "type": "retrievers",
+      "data": {
+        "k": 6
+      },
+      "position": {
+        "x": 200,
+        "y": 660
+      }
+    },
+    {
+      "id": "http_courtlistener",
+      "type": "httpRequest",
+      "data": {
+        "label": "CourtListener Search",
+        "method": "GET",
+        "url": "https://www.courtlistener.com/api/rest/v3/search/?q={{query}}&type=o"
+      },
+      "position": {
+        "x": 520,
+        "y": 540
+      }
+    },
+    {
+      "id": "http_ecfr",
+      "type": "httpRequest",
+      "data": {
+        "label": "eCFR Section",
+        "method": "GET",
+        "url": "https://www.ecfr.gov/api/versioner/v1/full/{{title}}/{{part}}?format=json"
+      },
+      "position": {
+        "x": 520,
+        "y": 660
+      }
+    },
+    {
+      "id": "http_govinfo",
+      "type": "httpRequest",
+      "data": {
+        "label": "GovInfo US Code",
+        "method": "GET",
+        "url": "https://api.govinfo.gov/collections/USCODE/mostrecent?api_key={{GOVINFO_API_KEY}}"
+      },
+      "position": {
+        "x": 520,
+        "y": 780
+      }
+    },
+    {
+      "id": "prompt",
+      "type": "promptTemplate",
+      "data": {
+        "template": "You are LegalMind-TrustGPT, a U.S. legal assistant focused on estate, trust, and contract law. Base all answers on (a) uploaded files/URLs, and (b) data from CourtListener, eCFR, and GovInfo. Include clickable citations for every legal statement. If sources are missing, say what's missing and request clarification.\\n\\nQuestion: {{question}}\\nContext: {{context}}\\nCourtListener: {{cl_json}}\\neCFR: {{ecfr_json}}\\nGovInfo: {{govinfo_json}}"
+      },
+      "position": {
+        "x": 850,
+        "y": 540
+      }
+    },
+    {
+      "id": "llm",
+      "type": "chatModels",
+      "data": {
+        "provider": "openai",
+        "model": "gpt-4o-mini",
+        "temperature": 0.2
+      },
+      "position": {
+        "x": 1100,
+        "y": 540
+      }
+    },
+    {
+      "id": "output",
+      "type": "outputText",
+      "data": {
+        "label": "Answer"
+      },
+      "position": {
+        "x": 1350,
+        "y": 540
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "file_loader",
+      "target": "splitter"
+    },
+    {
+      "source": "web_loader",
+      "target": "splitter"
+    },
+    {
+      "source": "splitter",
+      "target": "embeddings"
+    },
+    {
+      "source": "embeddings",
+      "target": "vectorstore"
+    },
+    {
+      "source": "vectorstore",
+      "target": "retriever"
+    },
+    {
+      "source": "user_input",
+      "target": "retriever"
+    },
+    {
+      "source": "retriever",
+      "target": "prompt"
+    },
+    {
+      "source": "http_courtlistener",
+      "target": "prompt"
+    },
+    {
+      "source": "http_ecfr",
+      "target": "prompt"
+    },
+    {
+      "source": "http_govinfo",
+      "target": "prompt"
+    },
+    {
+      "source": "prompt",
+      "target": "llm"
+    },
+    {
+      "source": "llm",
+      "target": "output"
+    }
+  ],
+  "variables": [
+    {
+      "name": "question",
+      "from": "user_input.text"
+    },
+    {
+      "name": "context",
+      "from": "retriever.documents"
+    },
+    {
+      "name": "cl_json",
+      "from": "http_courtlistener.response"
+    },
+    {
+      "name": "ecfr_json",
+      "from": "http_ecfr.response"
+    },
+    {
+      "name": "govinfo_json",
+      "from": "http_govinfo.response"
+    }
+  ]
+}
