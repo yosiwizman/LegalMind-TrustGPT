@@ -19,7 +19,6 @@ services:
       LETSENCRYPT_EMAIL: "admin@legalmind.local"
     ports:
       - "3201:80"
-      - "3443:443"
     volumes:
       - docassemble_data:/usr/share/docassemble/files
     restart: unless-stopped
