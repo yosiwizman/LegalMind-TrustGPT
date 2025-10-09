@@ -1,6 +1,6 @@
 services:
   flowise:
-    image: flowiseai/flowise:latest
+    image: flowiseai/flowise:2.0.5
     container_name: legalmind_flowise
     env_file:
       - ./flowise.env
